@@ -79,6 +79,7 @@ footer{text-align:center;border-top:1px solid var(--line);padding:30px;color:var
  .section-title{font-size:21px}
  .layout{gap:25px}
 }
+#view{max-width:800px;margin:auto;padding:20px 4%}#view a{color:#36aaff}#view img{display:block;width:100%}#view li{padding:10px 0}.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 </style>
 </head>
 <body>
@@ -88,7 +89,7 @@ footer{text-align:center;border-top:1px solid var(--line);padding:30px;color:var
   🔍 <input id="search" placeholder="Tìm kiếm truyện, tác giả...">
  </div>
  <nav>
-  <a href="#">Trang Chủ</a>
+  <a href="./">Trang Chủ</a>
   <a href="#theloai">Thể loại</a>
   <a href="#" onclick="notice('Chức năng lịch sử sẽ được bổ sung')">Lịch Sử</a>
   <a href="#" onclick="notice('Chức năng theo dõi sẽ được bổ sung')">Theo Dõi</a>
@@ -113,6 +114,7 @@ footer{text-align:center;border-top:1px solid var(--line);padding:30px;color:var
  <button data-cat="Romance">Romance</button>
 </div>
 
+<div id="view" hidden></div>
 <main>
  <div class="layout">
   <section>
@@ -193,7 +195,7 @@ function filter(){
  let q=search.value.toLocaleLowerCase('vi').trim(),count=0;
  cards.forEach(card=>{
   let ok=card.dataset.name.toLocaleLowerCase('vi').includes(q);
-  let cat=category==='all'||card.dataset.cat===category;
+  let cat=category==='all'||card.dataset.cat.split('|').includes(category);
   card.style.display=ok&&cat?'':'none';
   if(ok&&cat)count++;
  });
@@ -213,6 +215,50 @@ function notice(message){
  document.getElementById('modalText').textContent=message;
  document.getElementById('modal').style.display='flex';
 }
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// DÁN 2 GIÁ TRỊ CỦA BẠN VÀO ĐÂY (chỉ dùng publishable/anon key)
+const SB_URL='';
+const SB_KEY='';
+
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const view=document.getElementById('view');
+function show(html,title){
+ view.innerHTML=html;view.hidden=false;
+ document.querySelector('main').hidden=true;
+ document.getElementById('theloai').hidden=true;
+ search.parentElement.hidden=true;
+ document.title=title+' | Truyện Tranh Hay';
+}
+async function load(){
+ if(!SB_URL||!SB_KEY)return; // chưa cấu hình: giữ giao diện mẫu
+ const db=supabase.createClient(SB_URL,SB_KEY);
+ const p=new URLSearchParams(location.search),id=p.get('truyen'),so=p.get('chuong');
+ const fail=()=>show('<p>Không tải được dữ liệu. <a href="./">Về trang chủ</a></p>','Lỗi');
+ if(id){
+  const {data:t}=await db.from('truyen').select('*, chuong(so,anh)').eq('id',id).single();
+  if(!t)return fail();
+  const ds=t.chuong.sort((a,b)=>a.so-b.so);
+  const link=n=>'?truyen='+encodeURIComponent(id)+'&chuong='+n;
+  if(so===null){
+   return show('<h1>'+esc(t.ten)+'</h1><p>'+esc(t.mo_ta)+'</p><ul>'+ds.map(c=>'<li><a href="'+link(c.so)+'">Chapter '+c.so+'</a></li>').join('')+'</ul>',t.ten);
+  }
+  const i=ds.findIndex(c=>String(c.so)===so);
+  if(i<0)return fail();
+  const nav='<p>'+(ds[i-1]?'<a href="'+link(ds[i-1].so)+'">← Chương trước</a> | ':'')+'<a href="?truyen='+encodeURIComponent(id)+'">Danh sách</a>'+(ds[i+1]?' | <a href="'+link(ds[i+1].so)+'">Chương sau →</a>':'')+'</p>';
+  return show('<h1>'+esc(t.ten)+' - Chapter '+ds[i].so+'</h1>'+nav+ds[i].anh.map(u=>'<img loading="lazy" alt="'+esc(t.ten)+'" src="'+esc(u)+'">').join('')+nav,t.ten+' Chapter '+ds[i].so);
+ }
+ const {data,error}=await db.from('truyen').select('*').order('cap_nhat',{ascending:false});
+ if(error)return fail();
+ document.querySelector('.rank').hidden=true;
+ document.querySelector('.layout').style.gridTemplateColumns='1fr';
+ const box=document.getElementById('comics');
+ box.innerHTML=data.map(t=>'<a class="card" style="color:inherit;text-decoration:none" href="?truyen='+t.id+'" data-name="'+esc(t.ten)+'" data-cat="'+esc((t.the_loai||[]).join('|'))+'"><div class="cover">'+(t.bia?'<img alt="'+esc(t.ten)+'" src="'+esc(t.bia)+'">':'<strong>'+esc(t.ten)+'</strong>')+'</div><div class="name">'+esc(t.ten)+'</div></a>').join('');
+ cards.length=0;cards.push(...box.children);filter();
+}
+load();
 </script>
 </body>
 </html>
