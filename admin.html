@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="vi" translate="no"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Đăng truyện</title>
+<style>body{background:#09131b;color:#fff;font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:16px}
+input,textarea,select,button{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #354958;background:#17232e;color:#fff;font:inherit}
+button{background:#269de8;color:#071522;font-weight:bold}label{display:inline-block;margin:4px 10px 4px 0}label input{width:auto}a{color:#36aaff}[hidden]{display:none!important}</style></head>
+<body><a href="./">← Về trang chủ</a>
+<p id="msg"></p>
+<div id="dn"><h2>Đăng nhập chủ web</h2><input id="em" type="email" placeholder="Email"><input id="mk" type="password" placeholder="Mật khẩu"><button id="vao">Đăng nhập</button></div>
+<div id="ql" hidden><h2>Đăng truyện</h2>
+<select id="chon"></select>
+<div id="moi"><input id="ten" placeholder="Tên truyện"><textarea id="mota" placeholder="Mô tả"></textarea><div id="tl"></div>Ảnh bìa<input id="bia" type="file" accept="image/*"></div>
+<input id="so" type="number" step="any" placeholder="Số chương (vd: 1)">
+Các trang của chương (đặt tên 01, 02, 03…)<input id="anh" type="file" accept="image/*" multiple>
+<button id="dang">Đăng</button><button id="xoa">Xoá truyện đang chọn</button></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const db=supabase.createClient('https://vxofvbzmxbizqrcxmfsh.supabase.co','sb_publishable_4XB7beN49mKkOrtmXgWzlA_1-kBzalL');
+const $=i=>document.getElementById(i),bao=t=>$('msg').textContent=t;
+$('tl').innerHTML=['15+', '18+', 'Action', 'Adaptation', 'Adventure', 'Aliens', 'Anime', 'Boy Love', 'Chuyển Sinh', 'Comedy', 'Comic', 'Fantasy', 'Romance'].map(c=>'<label><input type="checkbox" value="'+c+'">'+c+'</label>').join('');
+async function mo(){
+ const {data:{user}}=await db.auth.getUser();if(!user)return;
+ const {data}=await db.from('admins').select('user_id');
+ if(!data||!data.length)return bao('Tài khoản này không phải chủ web.');
+ $('dn').hidden=true;$('ql').hidden=false;bao('');ds();
+}
+async function ds(){
+ const {data}=await db.from('truyen').select('id,ten').order('ten');
+ $('chon').replaceChildren(new Option('➕ Truyện mới',''),...(data||[]).map(t=>new Option(t.ten,t.id)));
+ $('moi').hidden=false;
+}
+$('chon').onchange=()=>$('moi').hidden=!!$('chon').value;
+$('vao').onclick=async()=>{const {error}=await db.auth.signInWithPassword({email:$('em').value,password:$('mk').value});error?bao('Sai email hoặc mật khẩu.'):mo()};
+async function tai(f,thu){
+ const p=thu+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+f.name.split('.').pop().toLowerCase();
+ const {error}=await db.storage.from('truyen').upload(p,f);if(error)throw error;
+ return db.storage.from('truyen').getPublicUrl(p).data.publicUrl;
+}
+const ok=r=>{if(r.error)throw r.error;return r.data};
+$('dang').onclick=async()=>{
+ let id=$('chon').value;const so=$('so').value,files=[...$('anh').files].sort((a,b)=>a.name.localeCompare(b.name,'vi',{numeric:true}));
+ if(!so||!files.length||(!id&&!$('ten').value.trim()))return bao('Cần tên truyện, số chương và ảnh các trang.');
+ $('dang').disabled=true;
+ try{
+  const urls=[];
+  for(const f of files){bao('Đang tải ảnh '+(urls.length+1)+'/'+files.length);urls.push(await tai(f,'trang'))}
+  if(!id){
+   const b=$('bia').files[0];
+   id=ok(await db.from('truyen').insert({ten:$('ten').value.trim(),mo_ta:$('mota').value,bia:b?await tai(b,'bia'):null,the_loai:[...$('tl').querySelectorAll(':checked')].map(x=>x.value)}).select().single()).id;
+   await ds();$('chon').value=id;$('moi').hidden=true;
+  }
+  ok(await db.from('chuong').insert({truyen_id:id,so:+so,anh:urls}));
+  ok(await db.from('truyen').update({cap_nhat:new Date().toISOString()}).eq('id',id));
+  $('anh').value='';$('so').value='';bao('✅ Đăng xong!');
+ }catch(e){bao('Lỗi: '+e.message)}
+ $('dang').disabled=false;
+};
+$('xoa').onclick=async()=>{
+ const id=$('chon').value;if(!id)return bao('Chọn truyện cần xoá trước.');
+ if($('xoa').dataset.id!==id){$('xoa').dataset.id=id;return bao('Bấm Xoá lần nữa để xác nhận.')}
+ const {error}=await db.from('truyen').delete().eq('id',id);
+ bao(error?'Lỗi: '+error.message:'Đã xoá.');ds();
+};
+mo();
+</script></body></html>
