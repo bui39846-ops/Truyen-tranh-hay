@@ -10,7 +10,7 @@ button{background:#269de8;color:#071522;font-weight:bold}label{display:inline-bl
 <div id="dn"><h2>Đăng nhập chủ web</h2><input id="em" type="email" placeholder="Email"><input id="mk" type="password" placeholder="Mật khẩu"><button id="vao">Đăng nhập</button></div>
 <div id="ql" hidden><h2>Đăng truyện</h2>
 <select id="chon"></select>
-<div id="moi"><input id="ten" placeholder="Tên truyện"><textarea id="mota" placeholder="Mô tả"></textarea><div id="tl"></div>Ảnh bìa<input id="bia" type="file" accept="image/*"></div>
+<div id="moi"><input id="ten" placeholder="Tên truyện"><input id="tg" placeholder="Tác giả"><select id="tt"><option>Đang ra</option><option>Hoàn thành</option></select><textarea id="mota" placeholder="Mô tả"></textarea><div id="tl"></div>Ảnh bìa<input id="bia" type="file" accept="image/*"></div>
 <input id="so" type="number" step="any" placeholder="Số chương (vd: 1)">
 Các trang của chương (đặt tên 01, 02, 03…)<input id="anh" type="file" accept="image/*" multiple>
 <button id="dang">Đăng</button><button id="xoa">Xoá truyện đang chọn</button></div>
@@ -47,7 +47,7 @@ $('dang').onclick=async()=>{
   for(const f of files){bao('Đang tải ảnh '+(urls.length+1)+'/'+files.length);urls.push(await tai(f,'trang'))}
   if(!id){
    const b=$('bia').files[0];
-   id=ok(await db.from('truyen').insert({ten:$('ten').value.trim(),mo_ta:$('mota').value,bia:b?await tai(b,'bia'):null,the_loai:[...$('tl').querySelectorAll(':checked')].map(x=>x.value)}).select().single()).id;
+   id=ok(await db.from('truyen').insert({ten:$('ten').value.trim(),mo_ta:$('mota').value,tac_gia:$('tg').value,trang_thai:$('tt').value,bia:b?await tai(b,'bia'):null,the_loai:[...$('tl').querySelectorAll(':checked')].map(x=>x.value)}).select().single()).id;
    await ds();$('chon').value=id;$('moi').hidden=true;
   }
   ok(await db.from('chuong').insert({truyen_id:id,so:+so,anh:urls}));
