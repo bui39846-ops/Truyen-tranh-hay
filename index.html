@@ -289,4 +289,93 @@ load();
   new MutationObserver(lam).observe(main, { childList: true });
   lam();
 })();
+</script><style>
+  #cuoiTrang h3 { margin: 22px 0 10px; }
+  #goiY { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  #goiY a { min-width: 0; font-size: 14px; }
+  #khungChat {
+    height: 260px; overflow-y: auto; overscroll-behavior: contain;
+    border: 1px solid #888; border-radius: 10px; padding: 10px;
+  }
+  #khungChat p { margin: 0 0 8px; overflow-wrap: anywhere; }
+</style>
+
+<script>
+(function () {
+  if (!id || !so) return;
+
+  async function goiY(khung) {
+    var r = await db.from('truyen').select('id,ten,bia,the_loai,luot_xem')
+      .order('luot_xem', { ascending: false }).limit(200);
+    if (!r.data) return;
+    var nay = r.data.find(function (t) { return String(t.id) === id; });
+    var loai = (nay && nay.the_loai) || [];
+    var khac = r.data.filter(function (t) { return String(t.id) !== id; });
+    function cung(t) {
+      return (t.the_loai || []).some(function (x) { return loai.includes(x); });
+    }
+    var ds = khac.filter(cung)
+      .concat(khac.filter(function (t) { return !cung(t); })).slice(0, 6);
+    khung.innerHTML = ds.map(function (t) {
+      return '<a href="' + link(t) + '">' + pic(t) +
+        '<div class="cut">' + esc(t.ten) + '</div></a>';
+    }).join('');
+  }
+
+  function taoKhung() {
+    if (!main.querySelector('.page') || document.getElementById('cuoiTrang')) return;
+    var k = document.createElement('div');
+    k.id = 'cuoiTrang';
+    k.innerHTML = '<h3>Có thể bạn thích</h3><div id="goiY"></div>' +
+      '<h3>💬 Chat</h3><div id="khungChat">Đang tải…</div>' +
+      '<input id="tenChat" maxlength="30" placeholder="Tên của bạn">' +
+      '<input id="noiDung" maxlength="300" placeholder="Nhập tin nhắn…">' +
+      '<button id="guiChat" type="button" class="btn">Gửi</button>';
+    main.appendChild(k);
+
+    var chat = k.querySelector('#khungChat');
+    var ten = k.querySelector('#tenChat');
+    var nd = k.querySelector('#noiDung');
+    var nut = k.querySelector('#guiChat');
+    try { ten.value = localStorage.getItem('tenChat') || ''; } catch (e) {}
+
+    async function tai() {
+      var r = await db.from('binh_luan').select('ten,noi_dung')
+        .eq('truyen_id', id).order('tao_luc', { ascending: false }).limit(50);
+      if (r.error) { chat.textContent = 'Chưa tải được chat.'; return; }
+      var oCuoi = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 40;
+      chat.replaceChildren();
+      if (!r.data.length) chat.textContent = 'Chưa có tin nhắn nào.';
+      r.data.reverse().forEach(function (m) {
+        var p = document.createElement('p');
+        var b = document.createElement('b');
+        b.textContent = m.ten + ': ';
+        p.append(b, m.noi_dung);
+        chat.appendChild(p);
+      });
+      if (oCuoi) chat.scrollTop = chat.scrollHeight;
+    }
+
+    nut.onclick = async function () {
+      var a = ten.value.trim(), b = nd.value.trim();
+      if (!a || !b) return;
+      nut.disabled = true;
+      var r = await db.from('binh_luan').insert({ truyen_id: id, ten: a, noi_dung: b });
+      nut.disabled = false;
+      if (r.error) { nut.textContent = 'Lỗi, thử lại'; return; }
+      nut.textContent = 'Gửi';
+      nd.value = '';
+      try { localStorage.setItem('tenChat', a); } catch (e) {}
+      await tai();
+      chat.scrollTop = chat.scrollHeight;
+    };
+
+    goiY(k.querySelector('#goiY'));
+    tai();
+    setInterval(function () { if (!document.hidden) tai(); }, 10000);
+  }
+
+  new MutationObserver(taoKhung).observe(main, { childList: true });
+  taoKhung();
+})();
 </script></body></html>
