@@ -120,4 +120,48 @@ load();
   doi(luu === 'toi');
   nut.onclick = function () { doi(!goc.classList.contains('toi')); };
 })();
+</script><style>
+  select#cat { display: none !important; }
+  #theLoai {
+    display: flex; gap: 8px; overflow-x: auto;
+    width: 100%; padding: 8px 0; scrollbar-width: none;
+  }
+  #cat[hidden] + #theLoai { display: none; }
+  #theLoai button {
+    flex: 0 0 auto; width: auto; margin: 0;
+    padding: 8px 16px; border-radius: 999px;
+    border: 1px solid #2a3a4a; background: #16222e;
+    color: #fff; font-weight: bold; white-space: nowrap;
+  }
+  #theLoai button.chon { background: #4f9be0; color: #071522; }
+</style>
+
+<script>
+(function () {
+  var cat = document.getElementById('cat');
+  if (!cat) return;
+  var hang = document.createElement('div');
+  hang.id = 'theLoai';
+  cat.after(hang);
+
+  function ve() {
+    hang.replaceChildren();
+    Array.from(cat.options).forEach(function (o, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = i === 0 ? 'Tất cả' : o.text;
+      if (o.selected) b.className = 'chon';
+      b.onclick = function () {
+        cat.value = o.value;
+        cat.dispatchEvent(new Event('change'));
+        hang.querySelectorAll('button').forEach(function (x) {
+          x.classList.toggle('chon', x === b);
+        });
+      };
+      hang.appendChild(b);
+    });
+  }
+  ve();
+  new MutationObserver(ve).observe(cat, { childList: true });
+})();
 </script></body></html>
