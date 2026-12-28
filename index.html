@@ -252,4 +252,41 @@ load();
     max-width: none !important;
     margin-left: -3% !important;
   }
-</style></body></html>
+</style><style>
+  .ds-chuong {
+    max-height: 126px; overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+</style>
+
+<script>
+(function () {
+  function lam() {
+    main.querySelectorAll('.row').forEach(function (row) {
+      var a = row.querySelector('a');
+      var cu = row.querySelectorAll('.ch');
+      if (!a || !cu.length || row.querySelector('.ds-chuong')) return;
+      var id = new URL(a.href).searchParams.get('truyen');
+      var t = all.find(function (x) { return String(x.id) === id; });
+      if (!t) return;
+      var khung = document.createElement('div');
+      khung.className = 'ds-chuong';
+      t.chuong.forEach(function (c) {
+        var l = document.createElement('a');
+        l.className = 'ch';
+        l.href = link(t, c.so);
+        var ten = document.createElement('span');
+        ten.textContent = '» Chapter ' + c.so;
+        var gio = document.createElement('small');
+        gio.textContent = truoc(c.tao_luc);
+        l.append(ten, gio);
+        khung.appendChild(l);
+      });
+      cu[0].before(khung);
+      cu.forEach(function (x) { x.remove(); });
+    });
+  }
+  new MutationObserver(lam).observe(main, { childList: true });
+  lam();
+})();
+</script></body></html>
