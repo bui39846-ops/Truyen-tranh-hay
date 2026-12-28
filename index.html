@@ -170,4 +170,79 @@ load();
     border-color: var(--nen) !important;
   }
   .page img { border: 0 !important; }
-</style></body></html>
+</style><style>
+  :root.toi img { filter: none !important; }
+</style>
+
+<script>
+(function () {
+  var goc = document.documentElement;
+  var daXuLy = new WeakMap(), dangThay = new Set();
+
+  function taoBanToi(src) {
+    return new Promise(function (xong, loi) {
+      var a = new Image();
+      a.crossOrigin = 'anonymous';
+      a.onerror = loi;
+      a.onload = function () {
+        var w = a.naturalWidth, h = a.naturalHeight;
+        var c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        var g = c.getContext('2d');
+        g.drawImage(a, 0, 0);
+        var anh = g.getImageData(0, 0, w, h), d = anh.data;
+        var hang = new Int32Array(w * h), n = 0;
+        function to(p) {
+          var i = p * 4;
+          if (d[i] > 232 && d[i+1] > 232 && d[i+2] > 232) {
+            d[i] = d[i+1] = d[i+2] = 18;
+            hang[n++] = p;
+          }
+        }
+        for (var x = 0; x < w; x++) { to(x); to((h - 1) * w + x); }
+        for (var y = 0; y < h; y++) { to(y * w); to(y * w + w - 1); }
+        while (n) {
+          var p = hang[--n], cot = p % w;
+          if (cot > 0) to(p - 1);
+          if (cot < w - 1) to(p + 1);
+          if (p >= w) to(p - w);
+          if (p < w * (h - 1)) to(p + w);
+        }
+        g.putImageData(anh, 0, 0);
+        c.toBlob(function (b) {
+          b ? xong(URL.createObjectURL(b)) : loi();
+        }, 'image/jpeg', 0.9);
+      };
+      a.src = src + (src.indexOf('?') < 0 ? '?' : '&') + 'cors=1';
+    });
+  }
+
+  function capNhat(img) {
+    if (!img.dataset.goc) img.dataset.goc = img.src;
+    if (!goc.classList.contains('toi')) {
+      img.src = img.dataset.goc;
+      return;
+    }
+    if (!daXuLy.has(img)) daXuLy.set(img, taoBanToi(img.dataset.goc));
+    daXuLy.get(img).then(function (url) {
+      if (goc.classList.contains('toi')) img.src = url;
+    }).catch(function () {});
+  }
+
+  var nhin = new IntersectionObserver(function (ds) {
+    ds.forEach(function (e) {
+      if (e.isIntersecting) { dangThay.add(e.target); capNhat(e.target); }
+      else dangThay.delete(e.target);
+    });
+  }, { rootMargin: '1500px' });
+
+  function tim() {
+    document.querySelectorAll('.page img').forEach(function (i) { nhin.observe(i); });
+  }
+  new MutationObserver(tim).observe(document.body, { childList: true, subtree: true });
+  tim();
+
+  new MutationObserver(function () { dangThay.forEach(capNhat); })
+    .observe(goc, { attributes: true, attributeFilter: ['class'] });
+})();
+</script></body></html>
