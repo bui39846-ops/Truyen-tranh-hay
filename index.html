@@ -82,4 +82,42 @@ async function load(){
  else{$('q').oninput=$('cat').onchange=home;home()}
 }
 load();
+</script> <style>
+  :root { --nen: #ffffff; --chu: #111111; }
+  :root.toi { --nen: #121212; --chu: #eeeeee; }
+
+  html, body,
+  :is(div, main, section, article):has(img) {
+    background: var(--nen) !important;
+    color: var(--chu) !important;
+  }
+  :is(div, main, section, article):has(img) :is(h1, h2, h3, p, span) {
+    color: var(--chu) !important;
+  }
+  :root.toi img { filter: brightness(0.8); }
+
+  #nutCheDo {
+    position: fixed; right: 14px; bottom: 80px;
+    width: 46px; height: 46px; border-radius: 50%;
+    border: 1px solid #888; background: var(--nen);
+    font-size: 22px; z-index: 2147483647;
+  }
+</style>
+
+<button id="nutCheDo" type="button" aria-label="Đổi chế độ sáng tối"></button>
+
+<script>
+(function () {
+  var nut = document.getElementById('nutCheDo');
+  var goc = document.documentElement;
+  function doi(toi) {
+    goc.classList.toggle('toi', toi);
+    nut.textContent = toi ? '☀️' : '🌙';
+    try { localStorage.setItem('cheDo', toi ? 'toi' : 'sang'); } catch (e) {}
+  }
+  var luu = null;
+  try { luu = localStorage.getItem('cheDo'); } catch (e) {}
+  doi(luu === 'toi');
+  nut.onclick = function () { doi(!goc.classList.contains('toi')); };
+})();
 </script></body></html>
